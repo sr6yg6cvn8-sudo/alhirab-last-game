@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>الهروب الأخير</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10151d;color:#fff;font-family:system-ui,-apple-system,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:12px}.wrap{width:min(100%,520px)}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}h1{font-size:24px;margin:0}.stats{display:flex;gap:8px;font-weight:700}.pill{background:#222d3a;border:1px solid #354456;border-radius:12px;padding:7px 11px}canvas{display:block;width:100%;height:auto;background:#202b35;border:2px solid #3c4a58;border-radius:18px;touch-action:none}.help{text-align:center;color:#b9c7d5;font-size:13px;margin:10px 0}.controls{display:flex;justify-content:center;gap:18px}.controls button, .mainbtn{border:0;border-radius:14px;background:#e8a832;color:#18202a;font-size:24px;font-weight:800;padding:12px 28px;touch-action:manipulation}.overlay{position:relative}.panel{position:absolute;inset:0;background:#0d131ddd;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px}.panel p{color:#c6d1dc;max-width:300px}.panel h2{font-size:30px;margin:0 0 8px}.hidden{display:none}
+</style></head>
+<body><div class="wrap"><header><h1>🚘 الهروب الأخير</h1><div class="stats"><span class="pill">⭐ <b id="score">0</b></span><span class="pill">🪙 <b id="coins">0</b></span></div></header><div class="overlay"><canvas id="game" width="480" height="700" aria-label="لعبة قيادة"></canvas><div class="panel" id="panel"><h2>الهروب الأخير</h2><p>تفادى السيارات واجمع العملات. كلما صمدت أكثر زادت السرعة!</p><button class="mainbtn" id="start">ابدأ اللعب</button></div></div><p class="help">استخدم الأسهم ← → أو الأزرار بالأسفل للتحرك</p><div class="controls"><button id="left">←</button><button id="right">→</button></div></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d'),panel=document.getElementById('panel');
+const scoreEl=document.getElementById('score'),coinsEl=document.getElementById('coins');
+let running=false,score=0,coins=0,frame=0,speed=5,keys={},items=[],roadOffset=0;
+const car={x:216,y:565,w:48,h:82};
+function rounded(x,y,w,h,r,color){
+  ctx.fillStyle=color;ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x,y,w,h,r);
+  else {
+    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  }
+  ctx.fill();
+}
+function drawCar(x,y,color){rounded(x,y,48,82,12,color);rounded(x+7,y+9,34,22,6,'#b9d9e8');rounded(x+7,y+48,34,20,6,'#273744');ctx.fillStyle='#ffe69a';ctx.fillRect(x+4,y+4,9,5);ctx.fillRect(x+35,y+4,9,5)}
+function road(){ctx.fillStyle='#29343e';ctx.fillRect(55,0,370,700);ctx.fillStyle='#e6e0c8';ctx.fillRect(51,0,4,700);ctx.fillRect(425,0,4,700);ctx.fillStyle='#d6dce2';for(let y=-40;y<740;y+=120){ctx.fillRect(174,y+roadOffset,6,58);ctx.fillRect(300,y+roadOffset,6,58)}}
+function spawn(){let lane=[83,216,349][Math.floor(Math.random()*3)];items.push({x:lane,y:-100,type:Math.random()<.28?'coin':'car',color:['#cf5b4c','#4d91c7','#a779ce'][Math.floor(Math.random()*3)]})}
+function draw(){ctx.clearRect(0,0,480,700);road();for(const o of items){if(o.type==='coin'){ctx.fillStyle='#ffc83d';ctx.beginPath();ctx.arc(o.x+24,o.y+24,15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8d5e13';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('$',o.x+24,o.y+30)}else drawCar(o.x,o.y,o.color)}drawCar(car.x,car.y,'#e8a832')}
+function end(){running=false;panel.classList.remove('hidden');panel.innerHTML=`<h2>انتهت الجولة!</h2><p>نتيجتك: ${score} نقطة<br>العملات التي جمعتها: ${coins} 🪙</p><button class="mainbtn" id="again">العب مرة ثانية</button>`;document.getElementById('again').onclick=reset}
+function reset(){score=0;coins=0;frame=0;speed=5;items=[];car.x=216;scoreEl.textContent=0;coinsEl.textContent=0;panel.classList.add('hidden');running=true;loop()}
+function loop(){if(!running)return;frame++;speed=5+Math.min(5,score/250);roadOffset=(roadOffset+speed)%120;if(keys.ArrowLeft||keys.left)car.x-=6;if(keys.ArrowRight||keys.right)car.x+=6;car.x=Math.max(62,Math.min(370,car.x));if(frame%48===0)spawn();for(const o of items)o.y+=speed;if(oob()){}items=items.filter(o=>o.y<760);for(let i=items.length-1;i>=0;i--){const o=items[i];if(car.x<o.x+42&&car.x+48>o.x+6&&car.y<o.y+72&&car.y+82>o.y+8){if(o.type==='coin'){coins++;coinsEl.textContent=coins;items.splice(i,1)}else{end();draw();return}}}score++;scoreEl.textContent=score;draw();requestAnimationFrame(loop)}
+function oob(){}document.getElementById('start').addEventListener('pointerup',function(e){e.preventDefault();reset();});
+window.addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key]=false);
+function hold(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))}hold('left','left');hold('right','right');draw();
+</script></body></html>
